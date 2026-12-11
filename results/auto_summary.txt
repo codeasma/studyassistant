@@ -1,0 +1,8 @@
+          n_questions  n_valid  schema_valid_rate  evidence_verified_rate  correct_is_longest_rate  dup_pairs  ans_A  ans_B  ans_C  ans_D
+strategy                                                                                                                                 
+S1               10.0     10.0                1.0                    0.95                     0.70        0.0    8.0   1.75   0.25    0.0
+S2               10.0     10.0                1.0                    0.98                     0.85        0.0    3.0   2.00   3.00    2.0
+S3               10.0     10.0                1.0                    0.98                     0.80        0.0    3.0   2.00   3.00    2.0
+S4               10.0     10.0                1.0                    0.98                     0.70        0.0    3.0   2.00   2.00    3.0
+
+Chance level for 'correct is longest' = 0.25

@@ -1,0 +1,238 @@
+[
+ {
+  "slide": 1,
+  "text": "BUILDING AI -POWERED APPLICATIONS \nFrom Prompt to Product\nBuilding an end -to-end AI blog -writing workflow with LangChain, RAG \nand Stable Diffusion"
+ },
+ {
+  "slide": 2,
+  "text": "TODAY\nAgenda\n01 Why one prompt isn’t enough 02 Topic research\n03 Expert interview 04 Generating the outline\n05 Text generation: RAG & memory 06 Writing style & evaluation\n07 AI blog images 08 User interface & feedback\n2"
+ },
+ {
+  "slide": 3,
+  "text": "LEARNING OBJECTIVES\nBy the end of this lecture, you can…\n• Audit a prompt against the five principles of prompting\n• Decompose a content task into a chain of LLM components\n• Combine retrieval, custom memory and structured output in LangChain\n• Evaluate prompts with A/B tests and embedding distance\n• Ship a prototype UI with Gradio and collect human feedback\n3"
+ },
+ {
+  "slide": 4,
+  "text": "THE CASE STUDY\nAn AI blog-writing service\nIt writes blog posts from your answers to interview questions — in your own \nwriting style .\nInput\nA topic, plus your answers to \nquestions the AI asks you\nOutput\nA full blog post in your style, plus \na custom header image\nOrigin\nA real system, first documented \non the Saxifrage blog\n4"
+ },
+ {
+  "slide": 5,
+  "text": "RECAP\nThe five principles of prompting\n1\nGive Direction\nDescribe the style \nyou want, or \nreference a \nrelevant persona\n2\nSpecify \nFormat\nDefine rules and \nthe structure of the \nresponse\n3\nProvide \nExamples\nShow diverse \ncases where the \ntask was done \nright\n4\nEvaluate \nQuality\nFind errors, rate \nresponses, test \nwhat drives results\n5\nDivide Labor\nSplit the task into \nmultiple chained \nsteps\nWe’ll use them twice today: first to audit a prompt, then to design a system.\n5"
+ },
+ {
+  "slide": 6,
+  "text": "THE ARCHITECTURE\nEight components, one pipeline\n1\nTopic research\nSERP , scrape, \nsummarize\n2\nExpert interview\nLLM asks you \nquestions\n3\nOutline\nPydantic BlogOutline\n4\nText generation\nRAG + memory per \nsection\n5\nWriting style\nRewrite in house style\n6\nTitle optimization\nA/B test headlines\n7\nBlog image\nMeta-prompt → SDXL\n8\nUser interface\nGradio prototype\n6"
+ },
+ {
+  "slide": 7,
+  "text": "01\nWhy one prompt isn’t \nenough\nAuditing the naive approach against the five principles"
+ },
+ {
+  "slide": 8,
+  "text": "THE NAIVE APPROACH\nJust ask ChatGPT for a blog post\nWrite a blog post on {blogPostTopic}\nGeneric\nNo valuable opinions or unique \nexperiences\nShort\nThin coverage of the topic\nUnlikely to rank\nNothing Google hasn’t already \nseen\n8"
+ },
+ {
+  "slide": 9,
+  "text": "A MORE “SOPHISTICATED” ATTEMPT\nThe mega-prompt\nCreate a blog post about \"{blogPostTopic}\" in a \"{tone}\" tone.\nUse transition words and active voice. Write over 1,000 words.\nUse creative titles, with a title for each section.\nAt least 9 sections, each with at least two paragraphs.\nInclude these keywords: \"{keywords}\".\nAdd a slug and a meta description (max 100 words) at the end.\nLonger and more detailed — probably better. But does it pass the five principles?\n9"
+ },
+ {
+  "slide": 10,
+  "text": "THE AUDIT\nScoring the mega -prompt\nPrinciple What it does Why it falls short\nDirection Tone and voice given Still sounds like AI, not like the user\nFormat “9 sections, 1,000 words” LLMs are poor at counting; often ignored\nExamples None No one-shot sample, so results are unreliable\nEvaluation Untested instructions Blind prompting: may waste tokens or hurt quality\nDivision One giant prompt Impossible to see which part succeeds or fails\n10"
+ },
+ {
+  "slide": 11,
+  "text": "KEY IDEA\nBlind prompting: adding \ninstructions without testing \nthem.\nEvery untested instruction costs tokens — and may quietly make the \noutput worse."
+ },
+ {
+  "slide": 12,
+  "text": "THE FIX\nA chain of small, testable components\nDivide labor\nEach LLM chain does one job: \nresearch, interview, outline, write, \nrestyle\nLangChain\nMaintainable components with \neasy logging for monitoring and \noptimization\nHuman-sounding\nGrounded in the user’s own \nopinions and experiences\n12"
+ },
+ {
+  "slide": 13,
+  "text": "02\nTopic research\nGround the post in what already ranks on Google"
+ },
+ {
+  "slide": 14,
+  "text": "THE GOAL\nStart from what already ranks\nTopic\ne.g. “Neural \nnetworks”\nGoogle \nSERP\nvia SerpAPI\nTop 3 URLs\ndeduplicated\nScrape\nPlaywright + \nChromium\nSummaries\nstructured by \nan LLM\nSummaries tell the LLM what competitors already cover — so later steps can add \nsomething new.\n14"
+ },
+ {
+  "slide": 15,
+  "text": "SETUP\nThe toolkit\nPackage Role\ngoogle-searchresults Query and parse Google results (SerpAPI)\npandas Tables and data frames, e.g. the SERP results\nhtml2text Convert HTML pages to Markdown or plain text\npytest-playwright Headless browser automation for scraping\nchromadb Open source vector database\nnest_asyncio Lets asyncio code run inside Jupyter\n15"
+ },
+ {
+  "slide": 16,
+  "text": "SETUP\nEnvironment and API keys\npip install google-searchresults pandas html2text \\\npytest-playwright chromadb nest_asyncio --quiet\nplaywright install # browser binaries for scraping\n# Keys: SerpAPI for search, Stability AI for images\nexport SERPAPI_API_KEY=\"...\"\nexport STABILITY_API_KEY=\"...\"\nRunning a plain script instead of Jupyter? You can skip nest_asyncio .\n16"
+ },
+ {
+  "slide": 17,
+  "text": "CODE\nSummarizing the top results\ndocs = await collect_serp_data_and_extract_text_from_webpages(TOPIC)\nllm = ChatOpenAI(temperature=0)\nsplitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(\nchunk_size=1500, chunk_overlap=400)\nparser = PydanticOutputParser(pydantic_object=DocumentSummary)\nsummaries = await create_all_summaries(docs, parser, llm, splitter)\ntemperature=0\nConsistent, factual summaries\nText splitter\nChunks fit the context window\nPydantic parser\nStructured, typed output\n17"
+ },
+ {
+  "slide": 18,
+  "text": "CONCEPT\nWhy chunk with overlap?\nChunk 1 · 1,500 tokens\nChunk 2 · 1,500 tokens\nChunk 3 …\nchunk_size = 1500\nMeasured in tokens with tiktoken, so no snippet is too \nlong for the model\nchunk_overlap = 400\nContext carries across boundaries, so ideas aren’t cut \nin half\n18"
+ },
+ {
+  "slide": 19,
+  "text": "TIP\nSubclass LangChain to fit your needs\nclass ChromiumLoader(AsyncChromiumLoader):\nasync def load(self):\nraw = [await self.ascrape_playwright(url) for url in self.urls]\nreturn [Document(page_content=text) for text in raw]\nMost LangChain classes can be subclassed. Here the default loader becomes \nasynchronous , scraping pages with a real Chrome browser.\n19"
+ },
+ {
+  "slide": 20,
+  "text": "DEFENSIVE SCRAPING\nClean the URL list before you scrape\n1\nTake the first N\nDefault: 3 URLs\n2\nNormalize\nA single URL becomes \na list\n3\nFilter\nDrop empty and \nduplicate URLs\n4\nFail loudly\nRaise an error if none \nare left\nThen load with ChromiumLoader . AsyncHtmlLoader is faster, but doesn’t always \nwork.\n20"
+ },
+ {
+  "slide": 21,
+  "text": "03\nExpert interview\nUnique answers make unique content"
+ },
+ {
+  "slide": 22,
+  "text": "WHY INTERVIEW?\nInformation gain beats information\nWhat the SERP gives you\nWhat everyone already says about the topic\nWhat the interview adds\nThe user’s opinions, experiences and examples —\ninsights not found anywhere else\nUnique context lets the LLM write richer, more nuanced content: this is Give \nDirection in action.\n22"
+ },
+ {
+  "slide": 23,
+  "text": "CODE\nRunning the interview\ninterview_chain = InterviewChain(topic=TOPIC, document_summaries=summaries)\ninterview_questions = interview_chain()\nfor q in interview_questions.questions:\nq.answer = input(f\"Answer the following question: {q.question}\\n\")\n1\nInstantiate\nWith topic and summaries\n2\nGenerate\nLLM writes the questions\n3\nAnswer\nSaved to the Pydantic object\n23"
+ },
+ {
+  "slide": 24,
+  "text": "THE SYSTEM MESSAGE\nThe interview prompt (condensed)\nYou are a content SEO researcher. You have already summarized the top\nSERP results. Now interview a content expert about: {topic}.\nRules:\n- Return a list of questions to ask the expert.\n- Ask exactly 5 questions.\n- Seek information gain: insights NOT already in {document_summaries}.\n- Questions must be open-ended, not yes/no.\n{format_instructions}\n24"
+ },
+ {
+  "slide": 25,
+  "text": "PROMPT ANATOMY\nWhat each part of the prompt does\nRole prompting\n“You are a content SEO researcher” sets the persona\nContext\nTopic + earlier summaries show what is already known\nConstraints\nExactly 5 open -ended questions, aimed at information \ngain\nFormat instructions\nInjected by the parser so the reply can be parsed into \nobjects\n25"
+ },
+ {
+  "slide": 26,
+  "text": "STRUCTURED OUTPUT\nPydanticOutputParser\nclass InterviewQuestion(BaseModel): # simplified sketch\nquestion: str\nanswer: str = \"\"\nclass InterviewQuestions(BaseModel):\nquestions: List[InterviewQuestion]\nparser = PydanticOutputParser(pydantic_object=InterviewQuestions)\nInstructs\nget_format_instructions() describes the schema\nValidates\nThe reply becomes typed Python objects\n26"
+ },
+ {
+  "slide": 27,
+  "text": "04\nGenerating the outline\nResearch + interview become a structured plan"
+ },
+ {
+  "slide": 28,
+  "text": "DATA FLOW\nThree inputs, one typed outline\nTopic\nSERP summaries\nInterview Q&A\nCHAIN\nBlogOutlineGenerator\nprompt | LLM | parser\nOUTPUT\nBlogOutline\ntitle\nsub_headings[ ]\n28"
+ },
+ {
+  "slide": 29,
+  "text": "CODE\nModels and prompt\nclass SubHeading(BaseModel):\ntitle: str\nclass BlogOutline(BaseModel):\ntitle: str\nsub_headings: List[SubHeading]\nUsing my interview answers and the research summaries,\noutline a blog article on {topic}.\nSummaries: {document_summaries} · Interview: {interview_questions_and_answers}\nOutput format: {format_instructions}\n29"
+ },
+ {
+  "slide": 30,
+  "text": "LANGCHAIN EXPRESSION LANGUAGE\nLCEL: chains as pipes\nchat_prompt\nprompt template |\nChatOpenAI()\nthe model |\nparser\nPydantic parser\nBlogOutline\na Python object\noutline = outline_chain.invoke({\n\"topic\": topic,\n\"document_summaries\": [s.dict() for s in summaries],\n\"interview_questions_and_answers\": questions_and_answers,\n\"format_instructions\": parser.get_format_instructions(),\n})\n30"
+ },
+ {
+  "slide": 31,
+  "text": "05\nText generation\nWrite each section with retrieval, memory and rich context"
+ },
+ {
+  "slide": 32,
+  "text": "CONTENTGENERATOR\nThree techniques working together\nEmbeddings & retrieval\nSplit and vectorize the scraped \npages into Chroma; fetch \nrelevant text for each section\nCustom memory\nRemember what’s been written to \navoid repetition; summarize \nwhen it gets long\nBespoke context\nInterview insights + prior sections \n+ relevant SERP snippets\nUsage is three lines: create a ContentGenerator , vectorize the scraped pages, then \ncall generate_blog_post() .\n32"
+ },
+ {
+  "slide": 33,
+  "text": "THE WRITING LOOP\nFor each sub-heading, retrieve then write\n1\nQuery Chroma\nSub-heading title as \nthe search query\n2\nBuild prompt\nDocs + interview Q&A \n+ memory\n3\nGenerate\nLLM writes the \nsection in Markdown\n4\nRemember\nStore only the AI’s \noutput\nRepeat for every sub -heading in the outline — one focused LLM call per section.\n33"
+ },
+ {
+  "slide": 34,
+  "text": "CUSTOM MEMORY\nOnlyStoreAIMemory\nclass OnlyStoreAIMemory(ConversationSummaryBufferMemory):\ndef save_context(self, inputs, outputs) -> None:\ninput_str, output_str = self._get_input_output(inputs, outputs)\nself.chat_memory.add_ai_message(output_str) # AI output only\nSkips the inputs\nHuge prompts full of retrieved documents never enter \nmemory: no bloat\nKeeps the outputs\nThe model knows what it already wrote; summarized \npast the token limit\n34"
+ },
+ {
+  "slide": 35,
+  "text": "RESILIENCE\nBack off when the context overflows\nfor subheading in self.outline.sub_headings:\nk = 5\nwhile k >= 0:\ntry:\ndocs = self.chroma_db.as_retriever().invoke(subheading.title, k=k)\nresult = self.blog_post_chain.predict(build_prompt(subheading, docs))\nblog_post.append(result)\nbreak\nexcept Exception as e:\nprint(f\"An error occurred: {e}\")\nk -= 1 # retry with one fewer document\n35"
+ },
+ {
+  "slide": 36,
+  "text": "GRACEFUL DEGRADATION\nFewer documents, not a crash\nk=5\n k=4\n k=3\n k=2\n k=1\n k=0\n no docs\nThe idea\nEach failure retries with one fewer retrieved \ndocument, down to none\nClass exercise\nTrace the book’s code when every attempt fails. Is \nthat section still written?\n36"
+ },
+ {
+  "slide": 37,
+  "text": "THE SECTION PROMPT\nA context -rich prompt (condensed)\nYou are currently writing the section: {subheading.title}\n---\nRelevant documents: {relevant_documents}\nIgnore them if not useful. Never copy them: that is plagiarism.\n---\nInterview insights: {self.questions_and_answers}\nInclude these wherever possible; they help the content rank.\n---\n- Write the section: {subheading.title}\n- Render the output in Markdown\n- Use bullet points, numbered lists, etc. where relevant\n37"
+ },
+ {
+  "slide": 38,
+  "text": "PROMPT ANATOMY\nWhy the section prompt works\nTask focus\nNames the exact section to write — nothing more\nGrounding + guardrail\nBackground from SERP pages, with an explicit no -\nplagiarism rule\nUnique insights\nThe user’s interview answers, front and center\nFormat rules\nMarkdown, lists and clear expectations\nThe LLM becomes an informed coauthor , not just a text generator.\n38"
+ },
+ {
+  "slide": 39,
+  "text": "06\nWriting style & evaluation\nMake it sound like you — and prove it with tests"
+ },
+ {
+  "slide": 40,
+  "text": "WHY REWRITE?\nA distinctive voice, less editing\nSounds human\nLess obviously AI -generated \nthan the raw draft\nSaves time\nLess manual editing before \npublishing\nStay ethical\nStill disclose AI assistance to \nreaders\n40"
+ },
+ {
+  "slide": 41,
+  "text": "STEP 1\nExtract a style guide with an LLM\nDescribe in detail the writing\nstyle of Harry Dry from\nMarketingExamples.com\nDo not mention the writer or\nsource, and respond only with\nbullet points:\n-\nTYPICAL OUTPUT\n• Concise and to the point\n• Humorous, knowledgeable tone\n• Relatable, accessible language\n• Storytelling, examples and case studies\n• Actionable advice and tips\nTricks: forbid naming the author, and end the prompt with “ -” to force a bullet list.\n41"
+ },
+ {
+  "slide": 42,
+  "text": "STEP 2\nMix and match: style unbundling\nFROM HARRY DRY\nConcise storytelling\nExamples, case studies, \nsubheadings and bullets\n+\nFROM MIKE TAYLOR\nProfessional voice\nPersonal anecdotes mixed with \nindustry insight\nRESULT\nBlended guide\n“Rewrite the article in the \nfollowing style: …”\n42"
+ },
+ {
+  "slide": 43,
+  "text": "PROMPT OPTIMIZATION\nThe experiment: four prompt variants\nVariant Approach\nA Control: the standard style-rewrite prompt\nB One-shot writing sample; GPT-4 describes the style\nC Three-shot rewriting examples (input + rewrite); GPT-4 describes the style\nD Three-shot writing samples (final text only); GPT-4 describes the style\nTest cases: memetics, skyscraper technique, value -based pricing. Each reference text was rewritten \nby hand in the target style.\n44"
+ },
+ {
+  "slide": 44,
+  "text": "THE METRIC\nMeasuring style with embedding distance\n1\nEmbed reference\nThe hand -written \nrewrite\n2\nEmbed output\nThe prompt’s rewrite\n3\nCompare\nCosine similarity\n4\nScore\nLower distance = \ncloser style\nEmbeddings from OpenAI’s text-embedding -ada-002, compared with \nLangChain’s embedding evaluator.\n45"
+ },
+ {
+  "slide": 45,
+  "text": "WHAT THE RESULTS TEACH\nTest enough to trust the result\n10+\nruns per test case — responses \nare nondeterministic\n3+\ntest cases — some topics are \neasier for the AI than others\n1\nmetric defined before testing, so \nvariants are compared fairly\nSome prompts work better than others —and you can’t guess which in advance.\n46"
+ },
+ {
+  "slide": 46,
+  "text": "THE WINNER\nThe best style prompt described 7 traits\nInformative\nDetailed and analytical, \nwith benefits, challenges \nand steps\nStructured\nLogical flow, from \noverview to deep dive to \ncaveats\nConversational\nProfessional, but friendly \nand relatable\nPractical\nStep -by-step, \nactionable advice\nBalanced\nCovers challenges, not \njust benefits\nConcrete\nExamples and analogies \nreaders know\nDirect\nPlain language, little \njargon\n47"
+ },
+ {
+  "slide": 47,
+  "text": "EVALUATE QUALITY\nMessy evaluation beats no evaluation\nA little goes far\nEven small tests beat guessing \nwhich prompt will win\nMessy is OK\nGitHub Copilot’s builders admit \ntheir evals were haphazard —\nand it worked\nNext: fine -tuning\nMay match style better, with at \nleast ~50 samples (OpenAI’s \nguidance)\nThe reference texts and code are public on GitHub. Can you beat the score?\n48"
+ },
+ {
+  "slide": 48,
+  "text": "TITLE OPTIMIZATION\nA/B test your headlines\n1\nGenerate\nSeveral title variants \nfrom different \nprompts\n2\nRate\nThumbs up or down, \nby a human\n3\nCompare\nAverage score and \ntoken usage\n4\nPick\nKeep the winning \nprompt\nStill not good enough? Try DSPy\nDefine a metric; DSPy tests combinations of instructions and few -shot examples and keeps the best automatically.\n49"
+ },
+ {
+  "slide": 49,
+  "text": "07\nAI blog images\nA consistent visual style, generated automatically"
+ },
+ {
+  "slide": 50,
+  "text": "VISUAL STYLE\nConsistency without a custom model\nMaximum effort\nTrain a Dreambooth model on your brand style \n(Chapter 9). Often unnecessary: naming a style in the \nprompt goes a long way.\nCorporate Memphis\nVibrant colors, bold asymmetric shapes, organic + \ngeometric forms. Began as costly signaling: custom \nart meant a company serious enough to trust.\nillustration of {subject}. in the style of Corporate Memphis,\nwhite background, professional, clean lines, warm pastel colors\n51"
+ },
+ {
+  "slide": 51,
+  "text": "META -PROMPTING\nOne AI writes the prompt for another\n1\nBlog title\nFrom the \noutline\n2\nChatGPT\n“Create an \nimage prompt \nfor {title}”\n3\nAdd style\nCorporate \nMemphis suffix\n4\nStability AI\nSDXL generates \n1024×1024\n5\nSave PNG\nUnique \nfilename\nNo extra input from the user — every post gets an on -brand image.\n52"
+ },
+ {
+  "slide": 52,
+  "text": "CODE\nCalling the Stability AI API (condensed)\nresp = requests.post(\nf\"{api_host}/v1/generation/{engine_id}/text-to-image\",\nheaders={\"Authorization\": f\"Bearer {api_key}\", ...},\njson={\"text_prompts\": [{\"text\": f\"an illustration of {image_prompt} \"\n\"in the style of Corporate Memphis, ...\"}],\n\"cfg_scale\": 7, \"height\": 1024, \"width\": 1024,\n\"samples\": 1, \"steps\": 30})\nfor image in resp.json()[\"artifacts\"]:\nsave_png(base64.b64decode(image[\"base64\"])) # uuid filename\n53"
+ },
+ {
+  "slide": 53,
+  "text": "08\nUser interface & feedback\nPrototype fast, then let humans tell you what to fix"
+ },
+ {
+  "slide": 54,
+  "text": "BUILD STRATEGY\nPrototype before you productionize\nProduction Prototype\nStack NextJS (React) + Tailwind CSS Gradio or Streamlit\nLanguage JavaScript Python, like your AI code\nInfra Servers, database, integration Runs locally; shareable link\nGoal Scale and polish Learn what to build\nGet feedback before investing in an unproven idea.\n55"
+ },
+ {
+  "slide": 55,
+  "text": "THE GRADIO APP\nTwo clicks to a finished post\n1\nEnter a topic\nClick “Summarize and Generate \nQuestions”\n2\nAnswer\nFill in the interview questions\n3\nGenerate\nClick “Generate Blog Post & \nImage”\npython3 gradio_code_example.py # asks for SerpAPI and Stability keys\ndemo.launch(share=True) # public link for early users\n56"
+ },
+ {
+  "slide": 56,
+  "text": "EVALUATE QUALITY\nHuman feedback is the most valuable data\nHuman feedback was key to alignment breakthroughs, including those behind \nChatGPT.\nAsk in the UI\nInvite users to rate or comment \non outputs\nBuild it in\nFeedback mechanisms surface \nedge cases to fix\nShare openly\nHost Gradio demos free on \nHugging Face Spaces\n57"
+ },
+ {
+  "slide": 57,
+  "text": "WRAP -UP\nKey takeaways\n01\nDivide labor\nOne chain per job\n02\nGive direction\nUnique context from an interview\n03\nSpecify format\nPydantic output parsers\n04\nGround the model\nRetrieval + lean custom memory\n05\nEvaluate\nA/B tests and embedding \ndistance\n06\nShip early\nGradio prototype + human \nfeedback\n58"
+ },
+ {
+  "slide": 58,
+  "text": "YOUR TURN\nDiscuss and build\nDiscussion\nWhere else would an interview step add information \ngain? How could you automatically detect plagiarism \nfrom retrieved docs? When is fine -tuning worth it over \nprompting for style?\nLab\nRun the pipeline on a topic you know well. Try to beat \nthe style -prompt score. Add thumbs -up/down \nfeedback to the Gradio UI.\n59"
+ },
+ {
+  "slide": 59,
+  "text": "THANK YOU\nQuestions?"
+ }
+]

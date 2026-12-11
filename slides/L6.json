@@ -1,0 +1,126 @@
+[
+ {
+  "slide": 1,
+  "text": "Standard Practices for Text Generation\nMastering Structured Outputs, Techniques, and Workflows\nDr. Md Imran Hosen"
+ },
+ {
+  "slide": 2,
+  "text": "Vector Databases with FAISS and \nPinecone\no Leveraging embeddings and vector databases to provide relevant \ncontext in prompts and power Retrieval-Augmented Generation \n(RAG)."
+ },
+ {
+  "slide": 3,
+  "text": "What is a Vector Database?\n▪ A tool for storing text data that enables querying based on semantic \nsimilarity or meaning.\n▪ Primary Use Case in LLMs: Decrease hallucinations by referencing \nexternal data, improving response accuracy and quality.\n▪ Other Use Cases:\n▪ Reading documents\n▪ Recommending similar products\n▪ Remembering past conversations (long-term memory)"
+ },
+ {
+  "slide": 4,
+  "text": "Understanding Vectors\n● Vectors are lists of numbers representing text (or images).\n● Think of them as coordinates in a multi-dimensional space.\n● Example: OpenAI's text-embedding-ada-002 model creates a vector of \n1,536 numbers for the word \"mouse\" .\n● [-0.011904156766831875, -0.0323905423283577, \n0.001950666424818337, ...]"
+ },
+ {
+  "slide": 5,
+  "text": "How Embeddings Work\n● During training, models learn to position text in a \"latent space\":\n● Texts that appear together are pushed closer.\n● Unrelated texts are pushed further apart.\n● Simplified 2D Example:\n● Parameters: \"Cartoon\" vs. \"Hygiene\"\n● \"Mouse\" sits between \"Mickey Mouse\" (high Cartoon) and \"Rat\" (low \nHygiene)."
+ },
+ {
+  "slide": 6,
+  "text": "Figure: 2-D Vector Distances\n● Diagram showing:\n● Y-Axis (Hygiene): Mouse -> \nRat (decreasing hygiene)\n● X-Axis (Cartoon): Mouse -> \nMickey Mouse (increasing \ncartoon)\n● \"Ratatouille\" positioned with \nhigh Cartoon and medium \nHygiene."
+ },
+ {
+  "slide": 7,
+  "text": "Vector Search in Practice\n● Get the vector for your query (e.g., \"mouse\").\n● Find the k closest records in the database.\n○ For k=3, results might be: \"mickey mouse\" , \"cheese\" , \"trap\" .\n○ \"Rat\" would be the 4th result (k=4).\n○ \"Airplane\" is far away, unrelated.\n● Key Insight: Finds semantically related items, not just exact string \nmatches."
+ },
+ {
+  "slide": 8,
+  "text": "Vector DB vs. Relational DB\n● Relational Database Query: WHERE text LIKE '%mouse%'\n● Returns: \"mickey mouse\"\n● Misses: \"cheese\" ,\"trap\" (they don't contain the string \"mouse\")\n● Vector Database Query: Semantic search for \"mouse\"\n● Returns: \"mickey mouse\" ,\"cheese\" ,\"trap\"\n● Finds associations, not just matches."
+ },
+ {
+  "slide": 9,
+  "text": "Powering AI with Vector Search\n● Document Reading: Find related text sections for accurate answers.\n● Recommendation Systems: Discover similar products.\n● Long-Term Memory: Retrieve relevant past conversation snippets for \nchatbots.\n● The Scale Problem: LLMs have token limits. Passing all data \n(documents, products, chat history) is often impossible or too \nexpensive."
+ },
+ {
+  "slide": 10,
+  "text": "The Token Limit Challenge\n● gpt-4-1106-preview: 128k tokens, but 10x more expensive per token \nthan gpt-3.5-turbo.\n● gpt-3.5-turbo: Cheaper, but 88% fewer tokens.\n● Solution: Look up and pass only the most relevant records into the \nprompt. This is RAG."
+ },
+ {
+  "slide": 11,
+  "text": "Retrieval-Augmented Generation \n(RAG)\n● A pattern that uses vector search to dynamically insert the most \nrelevant context into a prompt.\n● Process:\n● Break documents into chunks.\n● Index chunks in a vector database.\n● Search by vector for similar records.\n● Insert records into the prompt as context."
+ },
+ {
+  "slide": 12,
+  "text": "RAG in Action: Chatbot Memory\n● Problem: User says \"My name is Mike\" 3,000 messages ago. Current \nquery: \"What is my name?\"\n● Impossible to fit all history into the context window.\n● Keyword search for \"name\" returns too many irrelevant results.\n● RAG Solution:\n● Pass current query (\"What is my name?\") to vector search.\n● Returns top 3 similar past messages.\n● Inject these as context into the prompt for the LLM.\n● Context:\n● \"My name is Mike\" .\n● \"My dog's name is Hercules\" .\n● \"My coworker's name is James\" .\nLLM correctly answers: \"Mike\" ."
+ },
+ {
+  "slide": 13,
+  "text": "GIVE DIRECTION\nRather than inserting static knowledge into the prompt, vector search \nallows you to dynamically insert the most relevant knowledge into the \nprompt based on the user's current query."
+ },
+ {
+  "slide": 14,
+  "text": "Introducing Embeddings\n● The vector representation of text returned from a pretrained AI model.\n● Standard Model: OpenAI's text-embedding-ada-002 (1,536 \ndimensions).\n● Why More Dimensions?\n● A 2D space can separate cats from dogs.\n● A 300D space can capture breeds, sizes, colors, and intricate details."
+ },
+ {
+  "slide": 15,
+  "text": "Retrieving Embeddings with \nOpenAI\nfrom openai import OpenAI\nclient = OpenAI()\ndef get_vector_embeddings(text):\n    response = client.embeddings.create(\n        input=text,\n        model=\"text-embedding-ada-002\"\n    )\n    return response.data[0].embedding\nvector = get_vector_embeddings(\"Your text string goes here\")"
+ },
+ {
+  "slide": 16,
+  "text": "Code Explanation\n● from openai import OpenAI: Imports the library.\n● client.embeddings.create(...): Calls the API.\n○ input: The text string to embed.\n○ model: The embedding model to use.\n● Extract Embedding: response.data[0].embedding contains the \nnumerical vector.\n● Cost: ~$0.0004 per 1,000 tokens. The Bible (~4M tokens) costs ~$1.60 \nto embed."
+ },
+ {
+  "slide": 17,
+  "text": "Open Source Embeddings with \nHugging Face\nimport requests\nmodel_id = \"sentence-transformers/all-MiniLM-L6-v2\"\nhf_token = os.getenv(\"HF_TOKEN\")\napi_url = f\"https://.../pipeline/feature-extraction/{model_id}\"\ndef query(texts):\n    response = requests.post(api_url, headers={\"Authorization\": \nf\"Bearer {hf_token}\"}, json={\"inputs\": texts})\n    return response.json()\noutput = query([\"mickey mouse\", \"cheese\", \"trap\", \"rat\"])"
+ },
+ {
+  "slide": 18,
+  "text": "Key Points on Embeddings\n● Consistency: Same text -> same vector (with the same model).\n● Non-Comparable: Vectors from different models (OpenAI, BERT, \nspaCy) are not directly comparable.\n● Dense vs. Sparse:\n○ Dense Vectors (e.g., Ada 002, Sentence Transformers): Most \ndimensions are nonzero; capture semantic meaning. Common for \nAI retrieval.\n○ Sparse Vectors: Many dimensions (100k+), many zeros; good for \nkeyword search. Hybrid search (dense + sparse) is gaining \npopularity."
+ },
+ {
+  "slide": 19,
+  "text": "Embedding Model Limitations\n● Biases & Knowledge Gaps: The embedding model's limitations \nbecome your vector search's limitations.\n● Example: text-embedding-ada-002 trained only up to August 2020. \nUnaware of new words or events after that date.\n● Solution for Niche Domains: Train your own custom embedding \nmodel (e.g., using word2vec, GloVe)."
+ },
+ {
+  "slide": 20,
+  "text": "Training Custom Embeddings with \nword2vec\nfrom gensim.models import Word2Vec\nsentences = [ [\"the\" , \"cake\" , \"is\" , \"a\" , \"lie\"], ... ] # Your corpus\nmodel = Word2Vec(sentences, vector_size=100, window=5, \nmin_count=1, workers=4)\nmodel.save(\"custom_word2vec_model.model\")\n# Find similar words\nsimilar_words = model.wv.most_similar(\"cake\" , topn=5)\n# [('lie' , 0.234), ('test' , 0.232), ...]\nRequires a large, diverse corpus (millions of words) for good results."
+ },
+ {
+  "slide": 21,
+  "text": "TF-IDF for Smaller Documents\n● A statistical measure for word importance in a document relative to a corpus.\n● Compute Similarity with Scikit-learn:\nfrom sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.metrics.pairwise import cosine_similarity\nvectorizer = TfidfVectorizer()\ntfidf_matrix = vectorizer.fit_transform(document_list) # list of sentences\n# Compute cosine similarity between 'cake' and all other words\nsimilarity_scores = cosine_similarity(tfidf_matrix[:, cake_idx], tfidf_matrix)\n● Robust for small documents.\n● cosine_similarity near 1 means words are frequently co-located."
+ },
+ {
+  "slide": 22,
+  "text": "Chunking Strategy Trade-Off\n● Smaller Chunks:\n○ Pro: More specific location in vector space; better for close \nsimilarity.\n○ Con: Risk losing meaning if cut off mid-sentence.\n● Larger Chunks:\n○ Pro: Preserve more context.\n○ Con: Vectors regress to the mean, losing specific semantic \ninformation.\n● The Art: Balancing chunk size for optimal context preservation and \nsimilarity matching."
+ },
+ {
+  "slide": 23,
+  "text": "Document Loading & Chunking\n● Goal: Prepare documents for vector storage, considering:\n● Document structure.\n● Number of examples to return per query.\n● Token limits of the prompt and model.\n● Example: For gpt-4-0613 (8,192 tokens), you might reserve 3,000 \ntokens for prompt/response and pull in five 1,000-token chunks."
+ },
+ {
+  "slide": 24,
+  "text": "Recursive Character Text Splitting\nLangChain's RecursiveCharacterTextSplitterintelligently chunks text.\npython\nfrom langchain.text_splitter import RecursiveCharacterTextSplitter\ntext_splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(\n    chunk_size=100, chunk_overlap=20\n)\nchunks = text_splitter.split_text(long_text)\nSplits on [\"\\n\\n\" , \"\\n\" , \" \" , \"\"]recursively.\nAims to keep paragraphs, sentences, and words together."
+ },
+ {
+  "slide": 25,
+  "text": "SPECIFY FORMAT - Chunking \nStrategy\n● The relevance of the context provided to the prompt depends heavily \non your chunking strategy.\n● Short chunks, no overlap: May miss the answer.\n● Long chunks, too much overlap: May return irrelevant results, \nconfuse the LLM, and cost too many tokens."
+ },
+ {
+  "slide": 26,
+  "text": "Memory Retrieval with FAISS\n● Facebook AI Similarity Search (FAISS): An open-source library for \nefficient similarity search and clustering of dense vectors.\n● pip install faiss-cpu"
+ },
+ {
+  "slide": 27,
+  "text": "Creating a FAISS Index\nimport numpy as np\nimport faiss\n# Generate embeddings for text chunks\nvectors = np.array([get_vector_embeddings(chunk) for chunk in \nchunks])\n# Create index and add vectors\nindex = faiss.IndexFlatL2(vectors.shape[1]) # L2 distance\nindex.add(vectors)"
+ },
+ {
+  "slide": 28,
+  "text": "Performing a Vector Search with \nFAISS\ndef vector_search(query_text, k=1):\n    query_vector = get_vector_embeddings(query_text)\n    distances, indices = index.search(np.array([query_vector]), k)\n    return [(chunks[i], float(dist)) for dist, i in zip(distances[0], indices[0])]\nsearch_results = vector_search(\"do we get free unicorn rides?\")\nindex.search returns distances and indices of the k nearest neighbors."
+ },
+ {
+  "slide": 29,
+  "text": "Integrating FAISS Search into a \nChat (RAG)\ndef search_and_chat(user_query, k=1):\n    search_results = vector_search(user_query, k)\n    prompt_with_context = f\"Context: {search_results}\\n\\nAnswer: {user_query}\"\n    messages = [\n        {\"role\": \"system\" , \"content\": \"Use only the context provided... \"},\n        {\"role\": \"user\" , \"content\": prompt_with_context}\n    ]\n    response = client.chat.completions.create(model=\"gpt-3.5-turbo\" , messages=messa\nges)\n    print(response.choices[0].message.content)\nsearch_and_chat(\"What is Unicorn Enterprises' mission?\")\nSystem Prompt is Crucial: Instructs the model to base its answer only on the provided \ncontext, reducing hallucination."
+ },
+ {
+  "slide": 30,
+  "text": "PROVIDE EXAMPLES\nWithout testing the writing style, it would be hard to guess which \nprompting strategy would win. Now you can be confident RAG is the \ncorrect approach."
+ },
+ {
+  "slide": 31,
+  "text": "Persisting and Merging FAISS \nIndicesSave an index to a file:\npython\nfaiss.write_index(index, \"data/my_index_file.index\")\nLoad a saved index:\npython\nindex = faiss.read_index(\"data/my_index_file.index\")\nMerge two indices:\n# Fetch all vectors from index2 and add to index1\nindex1.add(index2.reconstruct_n(0, index2.ntotal))\nNote: Vector IDs are not preserved; manage external mappings if \nneeded."
+ }
+]

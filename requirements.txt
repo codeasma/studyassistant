@@ -1,0 +1,6 @@
+pypdf
+pandas
+matplotlib
+anthropic    # only if provider=anthropic
+openai       # only if provider=openai
+tabulate

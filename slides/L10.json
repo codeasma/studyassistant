@@ -1,0 +1,86 @@
+[
+ {
+  "slide": 1,
+  "text": "Advanced Techniques for Image Generation\nDr. Md Imran Hosen"
+ },
+ {
+  "slide": 2,
+  "text": "Introduction to Advanced Stable Diffusion\n● Basic prompt engineering is often enough for simple AI image \ngeneration.\n● Advanced techniques offer greater creative control and enable \ncustom model training.\n● Requires more technical skill and structured workflows.\n● This chapter focuses on:\n○ Running Stable Diffusion locally/cloud\n○ Using AUTOMATIC1111 WebUI\n○ Advanced prompting, ControlNet, fine-tuning, and more."
+ },
+ {
+  "slide": 3,
+  "text": "Running Stable Diffusion Locally\nStable Diffusion is open source and can be run locally with:\no NVIDIA/AMD GPU\no Apple Silicon (M1/M2/M3)\nCan also run via Google Colab (free GPU access, may require paid tier).\nInstallation via Hugging Face diffusers library:\n!pip install diffusers==0.11.1\n!pip install transformers scipy ftfy accelerate"
+ },
+ {
+  "slide": 4,
+  "text": "Building an Inference Pipeline\nimport torch\nfrom diffusers import StableDiffusionPipeline\npipe = StableDiffusionPipeline.from_pretrained(\n    \"CompVis/stable-diffusion-v1-4\",\n    torch_dtype=torch.float16\n)\npipe = pipe.to(\"cuda\")\n•torch: PyTorch library for ML.\n•StableDiffusionPipeline: Class from diffusers for diffusion models.\n•torch.float16: Half-precision for speed and memory efficiency.\n•.to(\"cuda\"): Moves model to GPU for faster computation."
+ },
+ {
+  "slide": 5,
+  "text": "Generating an Image with Prompts\n• prompt = \"a photograph of an astronaut riding a horse\"\n• generator = torch.Generator(\"cuda\").manual_seed(1024)\n• image = pipe(\n•     prompt,\n•     num_inference_steps=50,\n•     guidance_scale=7,\n•     generator=generator\n• ).images[0]\n• image.save(\"astronaut_rides_horse.png\")"
+ },
+ {
+  "slide": 6,
+  "text": "Using Dream Studio (Stability AI Hosted Service)\n● Dream Studio: Web interface similar to DALL-E, uses credit system.\n● Offers API access for programmatic image generation.\n● Pricing: ~$10 for 1,000 credits (~5,000 images).\n● API Example (Python):\nimport requests\nresponse = requests.post(\n    \"https://api.stability.ai/v1/generation/... \" ,\n    headers={\"Authorization\": f\"Bearer {API_KEY}\"},\n    json={\"text_prompts\": [{\"text\": \"your prompt\"}]}\n)"
+ },
+ {
+  "slide": 7,
+  "text": "AUTOMATIC1111 WebUI \nOverview\n● AUTOMATIC1111: Feature-rich local web interface for Stable Diffusion.\n● Supports:\n○ Text-to-image\n○ Image-to-image\n○ Inpainting/outpainting\n○ Upscaling\n○ Custom model training\n○ Extensions (ControlNet, SAM, etc.)\n● Preferred by power users for flexibility and community support."
+ },
+ {
+  "slide": 8,
+  "text": "Installing AUTOMATIC1111\nSteps for Windows (Nvidia GPU):\nInstall Python 3.10.6 and Git.\nClone repo:\ngit clone https://github.com/AUTOMATIC1111/stable-diffusion-\nwebui\nDownload SDXL models (.safetensors) and place \nin /models/stable-diffusion/\nRun webui-user.bat\nAccess at http://127.0.0.1:7860\nFor Mac/Linux: Run bash webui.sh"
+ },
+ {
+  "slide": 9,
+  "text": "Key Settings in AUTOMATIC1111\n● Prompt & Negative Prompt: Guide and exclude concepts.\n● Seed: -1 for random, fixed for reproducibility.\n● Sampling Steps: 20–50 for balance of speed/quality.\n● Sampler: DPM++ 2M Karras recommended.\n● CFG Scale: 7 = balanced, 15+ = strict prompt adherence.\n● Batch Count/Size: Controls number of images generated."
+ },
+ {
+  "slide": 10,
+  "text": "Advanced Prompting Techniques\n● Prompt Weighting:\n○ (word) = 1.1x emphasis\n○ ((word)) = 1.21x\n○ (word:1.5) = 1.5x weight\n● Negative Weights: [word] = 0.9x de-emphasis.\n● Prompt Editing (Switching):\n[from:to:when]\nExample: [Emma Watson:Amber Heard:0.5]\n● Alternating Prompts:\n[Emma Watson | Amber Heard]"
+ },
+ {
+  "slide": 11,
+  "text": "Img2Img (Image-to-Image)\n● Upload an image to guide generation.\n● Denoising Strength:\n○ 0 = no change\n○ 1 = completely new image\n● Recommended settings:\n○ Sampler: Euler\n○ Steps: 50\n○ CFG Scale: 20–30\n● Useful for style transfer, corrections, and variations."
+ },
+ {
+  "slide": 12,
+  "text": "Inpainting & Outpainting\n● Inpainting: Mask part of an image and regenerate.\n● Use specific inpainting model for better results.\n● Outpainting: Extend image beyond borders (“Poor man’s outpainting” \nscript).\n● Tips:\n○ Describe whole image in prompt, not just masked area.\n○ Use low denoising (0.2–0.4) for small changes.\n○ Adjust mask blur for smoother edges."
+ },
+ {
+  "slide": 13,
+  "text": "Upscaling Images\nUse SD Upscale script in Img2Img tab.\nProcess:\nUpload image\nSet prompt (e.g., “highly detailed”)\nChoose upscaler (R-ESRGAN 4x+ recommended)\nSet scale factor (e.g., 2x)\nCan be repeated to double size multiple times."
+ },
+ {
+  "slide": 14,
+  "text": "ControlNet Overview\nControlNet: Conditions generation on input images (edges, depth, \npose, etc.).\nInstall via Extensions tab in AUTOMATIC1111.\nKey Parameters:\nControl Weight (influence strength)\nStarting/Ending Control Steps\nPreprocessor Resolution\nModels: Canny, Depth, OpenPose, SoftEdge, Scribble, Segmentation, \netc."
+ },
+ {
+  "slide": 15,
+  "text": "ControlNet Models & Examples\nModel Use Case\nCanny Edge detection, style transfer\nDepth Spatial composition control\nOpenPose Human pose replication\nSoftEdge Smooth outlines, stylization\nScribble Hand-drawn sketch guidance\nSegmentation Object-aware masking"
+ },
+ {
+  "slide": 16,
+  "text": "Segment Anything Model (SAM)\nSAM: Meta’s model for automatic image segmentation.\nInstall via sd-webui-segment-anything extension.\nWorkflow:\nUpload image\nClick to add positive/negative points\nPreview mask\nSend to inpainting or ControlNet\nUseful for separating objects, background removal, and detailed \nediting."
+ },
+ {
+  "slide": 17,
+  "text": "DreamBooth Fine-Tuning\nDreamBooth: Fine-tune Stable Diffusion on new concepts.\nRequires 5–30 images of subject/style.\nTraining time: ~45–60 minutes on GPU.\nOutput: New model file (≈2 GB) for use in AUTOMATIC1111.\nUse Cases:\nPersonal AI avatars\nProduct photography\nConsistent character generation"
+ },
+ {
+  "slide": 18,
+  "text": "Training DreamBooth via Google \nColab\n● Steps:\n○ Check GPU access\n○ Install libraries\n○ Set model name and output directory\n○ Upload training images\n○ Run training script\n○ Convert to .ckpt format\n● Save models to Google Drive for easy download."
+ },
+ {
+  "slide": 19,
+  "text": "Stable Diffusion XL (SDXL)\n● SDXL v1.0: 6.6B parameters vs. 0.98B in v1.5.\n● Includes base model (composition) and refiner \nmodel (details).\n● Switch at parameter: Controls when refiner takes over \n(e.g., 0.6 at 30 steps).\n● Better prompt understanding, diverse aspect ratios, higher \nquality."
+ },
+ {
+  "slide": 20,
+  "text": "Aspect Ratio Selector Extension\n● Install from: https://github.com/alemelis/sd-webui-ar\n● Add preset resolutions in resolutions.txt:\nSD1:1, 512, 512\nXL1:1, 1024, 1024\nSD3:2, 768, 512\nXL3:2, 1216, 832"
+ },
+ {
+  "slide": 21,
+  "text": "Summary\n✓ Learned to run Stable Diffusion locally and via API.\n✓ Explored AUTOMATIC1111 for advanced workflows.\n✓ Used ControlNet for precise image control.\n✓ Applied SAM for intelligent masking.\n✓ Fine-tuned models with DreamBooth.\n✓ Upgraded to SDXL for improved quality and flexibility.✓ \"\"\""
+ }
+]

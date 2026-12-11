@@ -1,0 +1,150 @@
+[
+ {
+  "slide": 1,
+  "text": "Autonomous Agents with Memory \nand Tools\nDr. Md Imran Hosen"
+ },
+ {
+  "slide": 2,
+  "text": "What is Chain-of-Thought Reasoning?\n● Chain-of-Thought, or CoT, is a prompting technique that \nguides an LLM through a series of logical steps to solve a \ncomplex problem.\n● Instead of asking for a direct answer, we ask the model \nto think aloud.\n● This is especially useful for multi-step problems, where \ncontext and reasoning are critical.\n● CoT turns the LLM from a statistical parrot into a step-by-\nstep problem solver."
+ },
+ {
+  "slide": 3,
+  "text": "Why CoT Matters in Real Applications\nWithout CoT, LLMs often produce generic, shallow responses.\nWith CoT, responses become:\nMore accurate – because each step is reasoned.\nMore transparent – we see the model's “thought process.”\nMore adaptable – the model can handle nuanced, multi-factor tasks.\nThis is essential for business analytics, technical troubleshooting, \nand strategic planning."
+ },
+ {
+  "slide": 4,
+  "text": "A Marketing Plan Without CoT\n● Let's look at an example.\nInput: “Create a marketing plan for a new software \nproduct.”\nOutput:\n● Launch social media campaign\n● Send email newsletters\n● Offer discounts\n● Collaborate with influencers\n● Problem: This is generic—it could apply to any product. \nThere's no targeting, budgeting, or differentiation."
+ },
+ {
+  "slide": 5,
+  "text": "A Marketing Plan With CoT\n● Now, let's add CoT prompting.\nInput: “Create a detailed marketing plan for a new \nproject management software targeting SMEs, with \na $20,000 budget. Provide a step-by-step plan.”\nOutput includes:\n● Market research (competitors, unique selling points)\n● Branding and messaging\n● Email marketing strategy\n● Why it works: The model breaks down the \nproblem and considers constraints like budget and \naudience."
+ },
+ {
+  "slide": 6,
+  "text": "Key Prompting Tip: Use “Step-by-Step”\n● The phrase “step-by-step” is a simple but powerful \naddition to your prompts.\n● It explicitly instructs the LLM to decompose the problem.\n● It reduces rushed or incomplete answers.\n● It works across domains: coding, writing, analysis, \nplanning."
+ },
+ {
+  "slide": 7,
+  "text": "From CoT to Autonomous Agents\n● While CoT improves reasoning, autonomous agents take \nit further.\nAn agent is an AI system that:\n● Perceives its environment through inputs.\n● Decides on actions based on goals.\n● Acts using tools or functions.\n● Learns from outcomes and iterates.\nThink of it as AI with agency—it can do things, not \njust say things."
+ },
+ {
+  "slide": 8,
+  "text": "Core Architecture of an Agent\nnext_action = agent.get_action(...)  \nwhile next_action != AgentFinish:  \n    observation = run(next_action)  \n    next_action = agent.get_action(..., \nobservation) \nThis loop continues until the \nagent achieves its goal or runs out of \nsteps."
+ },
+ {
+  "slide": 9,
+  "text": "Three Pillars of an Autonomous \nAgent\nEvery agent is built on three components:\n● Inputs – What the agent senses (text, images, \nsensor data).\n● Goal / Reward Function – What the agent tries \nto achieve or maximize.\n● Available Actions – What the agent can do at \nany moment."
+ },
+ {
+  "slide": 10,
+  "text": "Self-Driving Car as an Agent\nLet's map this to a real system: a self-driving car.\n● Inputs: Camera feeds, LIDAR, radar, GPS.\n● Goal: Safely navigate from point A to B.\n● Reward Function: Positive reward for safe driving, \nnegative for collisions or traffic violations.\n● Actions: Accelerate, brake, steer, signal, change lanes.\nThis framework applies to software agents as well."
+ },
+ {
+  "slide": 11,
+  "text": "LLM-Based Agents: Adapting the \nFramework\nWhen we use LLMs as agents, the components \nadapt:\n● Inputs become text prompts (but can represent \nimages, audio, data via transcription).\n● Goals are defined in the prompt (“Solve this step-\nby-step using these tools.”).\n● Actions are tools—functions the LLM can call, like \nsearching the web or querying a database."
+ },
+ {
+  "slide": 12,
+  "text": "The Power of Tools in LLM Agents\n● Tools are what turn an LLM from a chatbot into \nan assistant.\n● A tool is simply a predefined function the LLM can \ninvoke.\n● Examples:\n○ search_web(query)\n○ run_calculation(expression)\n○ read_file(path)\n○ send_email(to, subject, body)\n● Each tool expands the action space of the LLM."
+ },
+ {
+  "slide": 13,
+  "text": "Memory: Giving Agents Recall\nAgents often need memory—the ability to retain information across \nsteps.\n• This is crucial for chatbots (remembering conversation history).\n• Also vital for multi-step tasks (recalling earlier results).\n• In LangChain, memory is implemented via message \nhistory or vector stores."
+ },
+ {
+  "slide": 14,
+  "text": "Introducing ReAct: Reasoning + Acting\nReAct (Reason & Act) is a framework that combines CoT with tool \nuse.\n• The LLM reasons about a problem.\n• It acts by calling a tool.\n• It observes the tool's result.\n• It repeats until the problem is solved.\nThis creates a tight loop of thought and action."
+ },
+ {
+  "slide": 15,
+  "text": "ReAct Thought Loop in Detail\nThe ReAct loop consists of four repeated steps:\n1.Observe – Look at the current state and tool result.\n2.Think – Reason about what to do next.\n3.Act – Call a tool with specific inputs.\n4.Repeat – Continue until solution or iteration limit."
+ },
+ {
+  "slide": 16,
+  "text": "Crafting a ReAct Prompt\nA ReAct prompt typically includes:\nThe question to solve.\nA list of available tools with descriptions.\nInstructions to output in a specific format:\nAction: tool_name\nAction_Input: tool_arguments\nA stopping condition: “I’ve found the answer: ... ”"
+ },
+ {
+  "slide": 17,
+  "text": "Implementing ReAct in Python \n(Step 1)\nWe can implement ReAct manually to understand the \nmechanics.\nFirst, we parse the LLM’s response to \nextract action and action_input.\nWe use regular expressions like:\n action_pattern = re.compile(r\"(?i)action\\s*:\\s*([^\\n]+)\")"
+ },
+ {
+  "slide": 18,
+  "text": "Implementing ReAct in Python \n(Step 2)\n○ Extract the last action and input from the LLM \noutput.\n○ Call the corresponding tool function.\n○ Feed the tool result back into the LLM.\n○ Repeat until we detect “I’ve found the answer.”"
+ },
+ {
+  "slide": 19,
+  "text": "Demo: A Simple ReAct Agent\nLet’s walk through a live example:\nQuestion: “Is Jason Derulo married?”\nAgent uses: search_on_google(“Jason Derulo current \nrelationship status”)\nTool returns: “Jason Derulo doesn’t have a wife or \npartner.”\nLLM concludes: “I’ve found the answer: Jason Derulo \nis not married.”"
+ },
+ {
+  "slide": 20,
+  "text": "LangChain Simplifies Agent Building\nWhile we can build ReAct manually, LangChain automates:\n● The looping logic.\n● Tool registration and calling.\n● Error handling and timeouts.\n● Memory management.\nThis lets us focus on design, not boilerplate."
+ },
+ {
+  "slide": 21,
+  "text": "Creating a Custom Tool in \nLangChain\nfrom langchain.tools import Tool\ndef count_chars(text):\n    return len(text)\ntool = Tool.from_function(\n    func=count_chars,\n    name=\"Count_Characters\",\n    description=\"Returns the number of characters in a string. \"\n)"
+ },
+ {
+  "slide": 22,
+  "text": "Best Practices for Naming Tools\nTool names and descriptions matter.\nUse clear, descriptive \nnames (search_web, calculate_expression).\nWrite detailed descriptions so the LLM knows when to use each \ntool.\nPoor naming leads to tool misuse or confusion."
+ },
+ {
+  "slide": 23,
+  "text": "OpenAI Function Calling: An \nAlternative Approach\nOpenAI Functions is another way to equip LLMs with tools.\nThe LLM outputs a structured JSON specifying a function call.\nThe system executes the function and returns the result.\nThe LLM then summarizes the result for the user.\nThis is more structured and predictable than ReAct."
+ },
+ {
+  "slide": 24,
+  "text": "How OpenAI Functions Work\nStep-by-step:\nUser asks: “What’s the weather in Boston?”\nLLM outputs: {\"function\": \"get_weather\" , \"arguments\": {\"city\": \n\"Boston\"}}\nSystem calls weather API with city=Boston.\nLLM receives result and says: “It’s sunny and 22°C in Boston. ”"
+ },
+ {
+  "slide": 25,
+  "text": "Comparing ReAct vs. OpenAI \nFunctions\nFeature OpenAI Functions ReAct\nSingle-step tasks ✓ Excellent ✓ Good\nMulti-step reasoning ✗ Limited ✓ Excellent\nEase of implementation ✓ High ✗ Moderate\nIterative thinking ✗ No ✓ Yes\nParallel tool calls ✓ Yes ✗ No"
+ },
+ {
+  "slide": 26,
+  "text": "When to Use OpenAI Functions\nChoose OpenAI Functions when:\nThe task is simple and single-step.\nYou want fast, structured responses.\nYou’re building a conversational agent with light tool use.\nExample: “Set a timer for 10 minutes. ”"
+ },
+ {
+  "slide": 27,
+  "text": "When to Use ReAct\nChoose ReAct when:\nThe task requires multi-step reasoning.\nYou need introspection (the model should explain its steps).\nYou’re using multiple tools in sequence.\nExample: “Research competitor pricing, then draft a sales email. ”"
+ },
+ {
+  "slide": 28,
+  "text": "Agent Toolkits: Pre-Bundled \nSolutions\nLangChain provides Agent Toolkits—collections of tools for specific \ndomains:\nCSV Agent – for analyzing spreadsheet data.\nSQL Agent – for database querying and modification.\nGmail Toolkit – for email automation.\nPandas Agent – for data analysis."
+ },
+ {
+  "slide": 29,
+  "text": "Example: CSV Agent\nfrom langchain_experimental.agents import create_csv_agent\nagent = create_csv_agent(\n    ChatOpenAI(),\n    \"data.csv\" ,\n    verbose=True\n)\nagent.invoke(\"What’s the average value in column X?\")\nThis agent can read, analyze, and summarize CSV data."
+ },
+ {
+  "slide": 30,
+  "text": "Example: SQL Agent\nThe SQL Agent can:\nQuery databases.\nInsert, update, delete records.\nExplain schema and relationships.\nIt writes safe, parameterized SQL and respects row limits."
+ },
+ {
+  "slide": 31,
+  "text": "Customizing Agent Behavior\nYou can customize agents via:\nPrefix/suffix prompts – to set behavior and constraints.\nMax iterations – to prevent infinite loops.\nExtra tools – to extend functionality.\nVerbose mode – to see the agent’s thought process."
+ },
+ {
+  "slide": 32,
+  "text": "Building Custom Agents with LCEL\nLangChain Expression Language (LCEL) makes it easy to chain \nagents and tools.\nSteps:\nDefine tools with @tool.\nCreate a prompt with ChatPromptTemplate.\nUse MessagesPlaceholder for agent memory.\nChain with agent_executor."
+ },
+ {
+  "slide": 33,
+  "text": "The Importance of Evaluation\nWhen deploying agents, you must:\nMonitor tool usage – Which tools are called most?\nCheck for errors – Are tools failing?\nEvaluate response quality – Is the agent solving problems correctly?\nAdjust prompts and tools iteratively."
+ },
+ {
+  "slide": 34,
+  "text": "Common Pitfalls in Agent Design\nToo many tools – Can confuse the LLM.\nPoor tool descriptions – Leads to misuse.\nNo iteration limits – Risk of infinite loops.\nIgnoring errors – Tools can fail; agents must handle gracefully."
+ },
+ {
+  "slide": 35,
+  "text": "Real-World Use Cases for Agents\nCustomer support bots that can look up orders, process returns, \nand escalate issues.\nResearch assistants that search the web, summarize articles, and \ndraft reports.\nData analysts that query databases, run calculations, and generate \nvisualizations.\nPersonal assistants that schedule meetings, send emails, and set \nreminders."
+ },
+ {
+  "slide": 36,
+  "text": "Ethical and Safety Considerations\nAgents with tool access can:\nExecute code – Risk of malicious or buggy scripts.\nAccess APIs – Risk of data leakage or abuse.\nMake decisions – Need for human oversight.\nAlways implement permissions, audits, and fallbacks."
+ },
+ {
+  "slide": 37,
+  "text": "Key Takeaways\nCoT prompting improves reasoning and transparency.\nAgents = Inputs + Goals + Actions.\nReAct combines reasoning with tool use for complex tasks.\nTools extend LLMs beyond text.\nChoose the right framework for your task: OpenAI Functions for \nsimplicity, ReAct for complexity.\nLangChain accelerates agent development."
+ }
+]
